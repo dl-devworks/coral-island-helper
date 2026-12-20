@@ -11,3 +11,13 @@ It is plain HTML, CSS and JavaScript with nothing to install or build. To try it
 - Festival scoring: the [Coral Island Fandom wiki](https://coralisland.fandom.com/wiki/Harvest_Festival)
 - Coral Island and its icons belong to Stairway Games. This is an unofficial fan tool, not affiliated with or
   endorsed by Stairway Games.
+
+## License
+
+The website itself (the HTML, CSS, JavaScript, `sky.svg`, `favicon.svg` and this readme) is dedicated to the public domain under
+[CC0 1.0](LICENSE). Copy it, change it, sell it: no permission or credit needed.
+
+CC0 does not cover the parts that came from other people:
+
+- `icons/` is Coral Island's own art and belongs to Stairway Games.
+- `data/` is game data gathered by [coral.guide](https://coral.guide), whose code is marked MIT.
