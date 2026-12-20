@@ -1,0 +1,157 @@
+// The choices every tab shares, and which crops those choices allow.
+import { makeBranches, withProfit } from "./drawings.js";
+import * as P from "./planner.js";
+import { gold, h, named } from "./ui.js";
+
+export const KINDS = ["farm", "ocean", "fruit"];
+export const SORTS = ["Most profit", "Soonest harvest", "Cheapest seeds"];
+const STORE = "coral-island-crop-helper";
+const LIMITS = {
+  season: [0, 3], day: [1, P.SEASON_DAYS], tiles: [1, 9999], gold: [0, 99999999], rank: [0, 6], kind: [0, 2],
+  quality: [0, 4], carry: [0, 1], sort: [0, SORTS.length - 1], festival_year: [0, 2], festival_quality: [0, 4],
+};
+
+export const settings = {
+  season: 0, day: 1, tiles: 20, gold: 0, rank: 0, kind: 0, machines: [], quality: 0, carry: 0, sort: 0,
+  festival_year: 0, festival_quality: 2, festival_crates: [],
+};
+export const data = {}; // table -> rows, filled by loadData
+
+const dayIn = {}; // season -> the day last looked at, to return to
+let listener = () => {};
+let queued = false;
+
+export async function loadData() {
+  const tables = ["crops", "trees", "animals", "recipes", "machines", "upgrades", "festival"];
+  await Promise.all(tables.map(async (table) => {
+    const response = await fetch(`data/${table}.json`);
+    if (!response.ok) throw new Error(`data/${table}.json: ${response.status}`);
+    const content = await response.json();
+    data[table] = content[table];
+    if (content.large_chance) data.largeChance = content.large_chance;
+  }));
+}
+
+export const onChange = (action) => { listener = action; };
+
+export const clamp = (key, value) => Math.min(Math.max(Math.trunc(value), LIMITS[key][0]), LIMITS[key][1]);
+
+export function change(key, value) {
+  if (key === "day" && (value > P.SEASON_DAYS || value < 1)) {
+    // One past the end of the month starts the next season, and one before it goes back.
+    settings.season = (settings.season + (value < 1 ? 3 : 1)) % 4;
+    settings.day = value < 1 ? P.SEASON_DAYS : 1;
+  } else if (key === "season" && value !== settings.season) {
+    dayIn[settings.season] = settings.day;
+    settings.season = value;
+    settings.day = dayIn[value] ?? 1;
+  } else {
+    settings[key] = value;
+  }
+  try {
+    localStorage.setItem(STORE, JSON.stringify(settings));
+  } catch { /* private browsing: the choices just aren't remembered */ }
+  if (queued) return;
+  queued = true;
+  setTimeout(() => {
+    queued = false;
+    listener();
+  });
+}
+
+export function loadSettings() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORE));
+  } catch { /* unreadable: start afresh */ }
+  if (!saved || typeof saved !== "object") return;
+  for (const key of Object.keys(LIMITS)) {
+    if (Number.isFinite(saved[key])) settings[key] = clamp(key, saved[key]);
+  }
+  if (Array.isArray(saved.festival_crates)) {
+    settings.festival_crates = saved.festival_crates.filter((crate) => typeof crate === "string");
+  }
+  if (Array.isArray(saved.machines)) {
+    settings.machines = Object.keys({ ...P.MACHINES, ...P.ANIMAL_MACHINES }).filter((key) => saved.machines.includes(key));
+  }
+}
+
+// --- What the choices mean ---
+
+export const today = () => settings.season * P.SEASON_DAYS + settings.day - 1;
+export const isFruit = () => KINDS[settings.kind] === "fruit";
+export const budget = () => (settings.gold > 0 ? settings.gold : -1);
+export const quality = () => P.QUALITIES[settings.quality];
+
+// Last day that counts. Fruit plants live for two seasons, so they are judged on their whole life.
+export function horizon(useCarry) {
+  const seasons = isFruit() || (useCarry && settings.carry === 1) ? 2 : 1;
+  return (settings.season + seasons) * P.SEASON_DAYS - 1;
+}
+
+const atCaravan = (crop) => crop.sources.some((source) => source.shop === "Ben's caravan"
+  && source.rank <= settings.rank && source.seasons.includes(settings.season));
+
+// Crops that can be planted and sold with the current choices: {found: [{crop, sale}], leftOut}.
+// `leftOut` groups the rest by a short reason: {reason: [crop, ...]}.
+export function findCrops(advanced) {
+  const found = [];
+  const leftOut = {};
+  const until = horizon(advanced);
+  for (const crop of data.crops) {
+    if (crop.kind !== KINDS[settings.kind] || !crop.seasons.includes(settings.season)) continue;
+    let reason = "";
+    if (crop.rank > settings.rank) {
+      reason = "Rank " + P.RANKS[crop.rank];
+    } else if (!P.seedsSold(crop, settings.season)) {
+      reason = "No seeds now";
+    } else if (!P.harvestDays(crop, today(), until).length) {
+      reason = P.harvestDays(crop, today(), until + P.SEASON_DAYS).length ? "Ready next season" : "Too late";
+    }
+    if (reason) (leftOut[reason] ??= []).push(crop);
+    else found.push({ crop, sale: P.sale(crop, settings.machines, advanced ? quality() : "base") });
+  }
+  return { found, leftOut };
+}
+
+// Faded pictures of the crops that were left out, grouped by reason.
+export function leftOutRow(leftOut) {
+  const groups = Object.entries(leftOut).sort(([, a], [, b]) => a[0].rank - b[0].rank);
+  return groups.map(([reason, crops]) => h("span.group", {}, reason, crops.map((crop) => {
+    const caravan = reason.startsWith("Rank") && atCaravan(crop) ? ", or Ben's caravan on weekends" : "";
+    return named(crop.item, 24, `${crop.name}\n${reason}${caravan}`);
+  })));
+}
+
+export const stripRun = (crop, plantings, harvests, value, advanced) => ({
+  today: today(), until: horizon(advanced), plantings, harvests, seed: crop.id, crop: crop.item,
+  last: P.lastProfitableDay(crop, today(), horizon(advanced), value),
+});
+
+// What a pipeline needs to draw one plant, from seed to the finest product.
+// With a horizon in `until`, every way of selling also shows its profit per tile.
+export function plantFlow(plant, withQuality, { chosen = "", until, seedPage = "" } = {}) {
+  const profit = until === undefined ? undefined
+    : (value) => P.schedule(plant, today(), until, value).profit / plant.area;
+  const price = plant.sell[withQuality] ?? plant.sell.base;
+  const item = {
+    icon: plant.item, text: (plant.yield > 1 ? `${plant.yield} × ` : "") + gold(price), tip: plant.name,
+    page: "item:" + plant.item, chosen: chosen === "Raw",
+  };
+  const start = { icon: plant.id, text: gold(plant.cost), tip: "Seeds for " + plant.name, page: seedPage };
+  if (plant.area > 1) Object.assign(start, { sub: `${plant.area} tiles`, tone: "muted" });
+  const grow = [`${plant.first_yield ?? plant.grow} days`];
+  if (plant.regrow > 0) grow.push(`+${plant.regrow}d${plant.max_harvests > 0 ? `, ${plant.max_harvests} times` : " each"}`);
+  return {
+    start, grow, item: profit ? withProfit(item, profit(price)) : item,
+    branches: makeBranches(plant.products, withQuality, { chosen, profit, owned: profit ? settings.machines : undefined }),
+  };
+}
+
+// Crops a plan may use, including next season's when those harvests count.
+export function planCrops() {
+  const next = (settings.season + 1) % 4;
+  const both = horizon(true) >= (settings.season + 1) * P.SEASON_DAYS;
+  return data.crops.filter((crop) => crop.kind === KINDS[settings.kind] && crop.rank <= settings.rank
+    && (crop.seasons.includes(settings.season) || (both && crop.seasons.includes(next))));
+}

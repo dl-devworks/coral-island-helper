@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coral Island Crop Helper</title>
+<meta name="description" content="See which crops make the most money in Coral Island, plan your field, and fill your Harvest Festival crates.">
+<meta name="theme-color" content="#1c4d94">
+<meta property="og:title" content="Coral Island Crop Helper">
+<meta property="og:description" content="Crop profits, a field planner and a Harvest Festival calculator for Coral Island.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/planner.js">
+<link rel="modulepreload" href="js/festival.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/drawings.js">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/wiki.js">
+<link rel="modulepreload" href="js/profits.js">
+<link rel="modulepreload" href="js/advanced.js">
+<link rel="modulepreload" href="js/festival_tab.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<header class="top">
+  <h1>Coral Island Crop Helper</h1>
+  <nav class="tabs" aria-label="Tabs">
+    <a href="#profits" data-tab="profits">Profits</a>
+    <a href="#advanced" data-tab="advanced">Advanced</a>
+    <a href="#festival" data-tab="festival">Festival</a>
+    <a href="#wiki" data-tab="wiki">Wiki</a>
+  </nav>
+</header>
+<main><p class="loading">Loading…</p><noscript>This page needs JavaScript to do its sums.</noscript></main>
+<footer>
+  Game data from <a href="https://coral.guide">coral.guide</a> by Koenig, festival scoring from the
+  <a href="https://coralisland.fandom.com/wiki/Harvest_Festival">Coral Island Fandom wiki</a>.
+  Icons belong to Stairway Games. Unofficial fan tool, not affiliated with or endorsed by Stairway Games.
+</footer>
+</body>
+</html>
