@@ -3,7 +3,7 @@ import { change, data, settings } from "./app.js";
 import { scoreBar } from "./drawings.js";
 import * as F from "./festival.js";
 import { QUALITIES, RANKS, machineName } from "./planner.js";
-import { capital, fill, gold, h, named, picture } from "./ui.js";
+import { capital, fill, gold, h, matches, named, picture } from "./ui.js";
 
 // A picture for each category's button.
 const CATEGORY_ICONS = {
@@ -16,9 +16,11 @@ const crates = h("div.crates");
 const variety = h("div.variety");
 const title = h("h2", { "aria-live": "polite" });
 const bar = h("div");
+const search = h("input", { type: "search", placeholder: "Search items", "aria-label": "Search items", oninput: drawPicker });
 const categoryButtons = F.CATEGORIES.map((name) => h("button.choice", {
   type: "button", tip: name, onclick: () => {
     category = name;
+    search.value = "";
     drawPicker();
   },
 }, picture(CATEGORY_ICONS[name], 22), h("span", {}, name)));
@@ -29,7 +31,7 @@ const categoryTitle = h("h3.only-phone");
 const grid = h("div.tiles");
 export const panels = [
   h("section.card.display", {}, h("div", {}, crates, variety), h("div.result", {}, title, bar)),
-  h("section.card.picker", {}, h("div.choices", {}, h("div", {}, categoryButtons), h("div", {}, qualityButtons)),
+  h("section.card.picker", {}, h("div.choices", {}, h("div", {}, categoryButtons), search, h("div", {}, qualityButtons)),
     categoryTitle, grid),
 ];
 // Buttons for the control strip.
@@ -49,13 +51,25 @@ const entries = () => settings.festival_crates.map((text) => {
 
 const save = (list) => change("festival_crates", list.map((entry) => `${entry.item.id}:${entry.quality}`));
 
+// Many bottles and jars look alike, so they carry a small picture of what they are made from.
+const sources = new Map();
+function madeFrom(id) {
+  if (!sources.size) {
+    for (const plant of [...data.crops, ...data.trees]) for (const product of plant.products) sources.set(product.id, plant.item);
+    for (const animal of data.animals) {
+      for (const item of animal.produce) for (const product of item.products) sources.set(product.id, item.id);
+    }
+  }
+  return sources.has(id) ? h("i.source", {}, picture(sources.get(id), 20)) : null;
+}
+
 // An item's picture with its festival points. Used for the crates and for the items to pick from.
 function tile(entry, key, hint, size, action, dim = false) {
   const quality = QUALITIES[entry.quality];
   return h(`button.tile.${quality}${dim ? ".dim" : ""}`, {
     type: "button", "data-key": key, onclick: action,
     tip: `${capital(quality)} ${entry.item.name.toLowerCase()}\n${gold(F.price(entry))}, ${F.points(entry)} points${hint ? "\n" + hint : ""}`,
-  }, picture(entry.item.id, size), h("b", {}, String(F.points(entry))));
+  }, picture(entry.item.id, size), h("b", {}, String(F.points(entry))), madeFrom(entry.item.id));
 }
 
 function missing(item) {
@@ -84,13 +98,17 @@ export function refresh() {
 }
 
 function drawPicker() {
-  categoryTitle.textContent = category;
-  F.CATEGORIES.forEach((name, index) => categoryButtons[index].setAttribute("aria-pressed", String(name === category)));
+  const wanted = search.value.trim();
+  // No category is lit while searching, because a search covers all of them.
+  categoryTitle.textContent = wanted ? "Found" : category;
+  F.CATEGORIES.forEach((name, index) => categoryButtons[index].setAttribute("aria-pressed", String(name === category && !wanted)));
   qualityButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === settings.festival_quality)));
-  const choices = data.festival.filter((item) => item.category === category).map((item) => ({
+  const choices = data.festival.filter((item) =>
+    (wanted ? matches(item.name, wanted) : item.category === category)).map((item) => ({
     item, quality: settings.festival_quality, can: F.canMake(item, settings.rank, settings.machines),
   })).sort((a, b) => b.can - a.can || F.better(a, b));
-  fill(grid, choices.map((entry) => tile(entry, "pick-" + entry.item.id, entry.can ? "" : missing(entry.item), 42, () => {
+  fill(grid, choices.length ? choices.map((entry) => tile(entry, "pick-" + entry.item.id, entry.can ? "" : missing(entry.item), 42, () => {
     if (entries().length < F.CRATES) save([...entries(), entry]);
-  }, !entry.can)));
+    else crates.animate([{ opacity: 0.3 }, { opacity: 1 }], 300); // no room
+  }, !entry.can)) : h("p.muted", {}, "Nothing called that."));
 }

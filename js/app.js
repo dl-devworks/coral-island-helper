@@ -1,7 +1,7 @@
 // The choices every tab shares, and which crops those choices allow.
 import { makeBranches, withProfit } from "./drawings.js";
 import * as P from "./planner.js";
-import { gold, h, named } from "./ui.js";
+import { gold, h, named, number } from "./ui.js";
 
 export const KINDS = ["farm", "ocean", "fruit"];
 export const SORTS = ["Most profit", "Soonest harvest", "Cheapest seeds"];
@@ -129,10 +129,11 @@ export const stripRun = (crop, plantings, harvests, value, advanced) => ({
 });
 
 // What a pipeline needs to draw one plant, from seed to the finest product.
-// With a horizon in `until`, every way of selling also shows its profit per tile.
-export function plantFlow(plant, withQuality, { chosen = "", until, seedPage = "" } = {}) {
-  const profit = until === undefined ? undefined
-    : (value) => P.schedule(plant, today(), until, value).profit / plant.area;
+// Given `profit`, which turns a price into a profit, every way of selling shows its own. Then `sold` is the best
+// way, `goods` and `seeds` how many are sold and bought, `share` how many tiles to split it over, and `scope` says
+// in the tips what the profit is for.
+export function plantFlow(plant, withQuality, { sold, profit, goods, seeds, share = 1, scope, seedTip, seedPage = "" } = {}) {
+  const chosen = sold?.via;
   const price = plant.sell[withQuality] ?? plant.sell.base;
   const item = {
     icon: plant.item, text: (plant.yield > 1 ? `${plant.yield} × ` : "") + gold(price), tip: plant.name,
@@ -142,9 +143,14 @@ export function plantFlow(plant, withQuality, { chosen = "", until, seedPage = "
   if (plant.area > 1) Object.assign(start, { sub: `${plant.area} tiles`, tone: "muted" });
   const grow = [`${plant.first_yield ?? plant.grow} days`];
   if (plant.regrow > 0) grow.push(`+${plant.regrow}d${plant.max_harvests > 0 ? `, ${plant.max_harvests} times` : " each"}`);
+  const sum = profit && {
+    share, total: profit(sold.value), scope,
+    goods: { icon: sold.icon, text: `${gold(sold.value)} × ${number(goods)}`, tip: `${sold.name}\n${number(goods)} sold for ${gold(sold.value)} each` },
+    seeds: { icon: plant.id, text: `${gold(plant.cost)} × ${number(seeds)}`, tip: seedTip ?? `Seeds\n${number(seeds)} bought for ${gold(plant.cost)} each` },
+  };
   return {
-    start, grow, item: profit ? withProfit(item, profit(price)) : item,
-    branches: makeBranches(plant.products, withQuality, { chosen, profit, owned: profit ? settings.machines : undefined }),
+    sum, start, grow, item: profit ? withProfit(item, profit(price), scope) : item,
+    branches: makeBranches(plant.products, withQuality, { chosen, profit, scope, owned: profit ? settings.machines : undefined }),
   };
 }
 

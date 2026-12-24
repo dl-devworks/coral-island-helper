@@ -3,8 +3,8 @@ import {
   SORTS, budget, change, findCrops, horizon, leftOutRow, planCrops, plantFlow, quality, settings, stripRun, today,
 } from "./app.js";
 import { pipeline, seasonStrip, timeline } from "./drawings.js";
-import { bestPlan, dayOfSeason, machineName, machinesNeeded, schedule } from "./planner.js";
-import { chip, fill, gold, h, moneyClass, picture, signed } from "./ui.js";
+import { bestPlan, dayLabel, dayOfSeason, schedule } from "./planner.js";
+import { fill, gold, h, moneyClass, picture, signed } from "./ui.js";
 import { seedPage } from "./wiki.js";
 
 let results = [];
@@ -18,7 +18,7 @@ const detail = h("section.card.detail");
 const sort = h("select", { "aria-label": "Sort by", onchange: () => change("sort", sort.selectedIndex) },
   SORTS.map((text) => h("option", {}, text)));
 export const panels = [banner, h("div.columns", {},
-  h("section.card.list", {}, h("header.title", {}, h("h3", {}, "Growing just one crop"), sort), list, leftOut),
+  h("section.card.list", {}, h("header.title", {}, h("h3", {}, "Profit from just one crop"), sort), list, leftOut),
   h("div.side", {}, detail))];
 
 const makePlan = (crops) =>
@@ -36,23 +36,14 @@ function evaluate({ crop, sale }) {
   const sum = (amount) => steps.reduce((total, step) => total + amount(step), 0);
   return {
     crop, sale, fits, units, steps, harvests: steps.flatMap((step) => step.harvests),
+    goods: sum((step) => step.units * step.harvests.length * crop.yield),
     seeds: sum((step) => step.units),
     total: sum((step) => step.units * (step.harvests.length * sale.value * crop.yield - crop.cost)),
   };
 }
 
-function machinesFor(crop, sale, units) {
-  const harvest = units * crop.yield;
-  const needed = machinesNeeded(sale.steps, harvest, crop.regrow > 0 ? crop.regrow : crop.grow);
-  if (budget() >= 0) {
-    // With limited gold the dates rely on every crop going straight into a machine.
-    for (const key of Object.keys(needed)) needed[key] = Math.max(needed[key], Math.ceil(harvest));
-  }
-  return needed;
-}
-
-const machineChips = (needed) => Object.entries(needed).map(([key, count]) =>
-  chip("machine_" + key, "×" + count, `About ${count} × ${machineName(key).toLowerCase()} to keep up`));
+// The same field if each crop sold for another price.
+const totalAt = (crop, value) => evaluate({ crop: { ...crop, products: [], sell: { base: value } }, sale: { value } }).total;
 
 // The crop in the detail panel: the one clicked, or else the best one.
 const shown = () => results.find((r) => r.crop.id === picked)
@@ -65,18 +56,14 @@ function pick(id) {
   detail.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
-function drawPlan() {
+function drawPlan(rest) {
   plan = makePlan(planCrops());
   if (!plan.steps.length) {
-    return fill(banner, h("h2", {}, results.length ? "Nothing you can plant today makes a profit" : "Nothing to plant today"));
+    return fill(banner, h("h2", {}, results.length ? "Nothing you can plant today makes a profit"
+      : rest["Needs more gold"] ? "Not enough gold for any seeds"
+        : rest["Needs more tiles"] ? "Not enough tiles for anything" : `Nothing is ready by ${dayLabel(horizon(true))}`));
   }
-  const most = {};
-  for (const step of plan.steps) {
-    for (const [key, count] of Object.entries(machinesFor(step.crop, step.sale, step.units))) {
-      most[key] = Math.max(most[key] ?? 0, count);
-    }
-  }
-  fill(banner, h("header.title", {}, h("h2", {}, `Best plan: ${gold(plan.profit)} profit`), machineChips(most)),
+  fill(banner, h("h2", {}, `Best plan: ${gold(plan.profit)} profit`),
     timeline(plan.steps, today(), horizon(true), pick));
 }
 
@@ -94,18 +81,20 @@ function drawList() {
 function drawDetail() {
   const result = shown();
   if (!result) return fill(detail, h("p.muted", {}, "No crops to show."));
-  const { crop, sale, steps, seeds, total } = result;
+  const { crop, sale, steps, goods, seeds, total } = result;
   const first = steps[0].units;
   let tip = `Plant ${first} now for ${gold(first * crop.cost)}`;
   if (seeds > first) tip += `\n${seeds} over all plantings, ${gold(seeds * crop.cost)}`;
   fill(detail,
     h("header.title", {}, picture(crop.item, 40), h("h2", {}, crop.name),
-      h("strong", { class: moneyClass(total) }, signed(total)),
+      h("strong", { class: moneyClass(total) }, `${signed(total)} profit`),
       h("a.more", { href: "#wiki/item:" + crop.item }, "Wiki")),
-    h("div.chips", {}, chip(crop.id, "×" + seeds, tip),
-      machineChips(machinesFor(crop, sale, Math.max(...steps.map((step) => step.units))))),
     seasonStrip(stripRun(crop, steps.map((step) => step.day), result.harvests, sale.value, true)),
-    pipeline(plantFlow(crop, quality(), { chosen: sale.via, until: horizon(true), seedPage: seedPage(crop) })));
+    pipeline(plantFlow(crop, quality(), {
+      sold: sale, goods, seeds, seedTip: tip, seedPage: seedPage(crop),
+      scope: `from ${settings.tiles} tile${settings.tiles > 1 ? "s" : ""} by ${dayLabel(horizon(true))}`,
+      profit: (value) => totalAt(crop, value),
+    })));
 }
 
 export function refresh() {
@@ -120,7 +109,7 @@ export function refresh() {
     || (settings.sort === 2 && a.crop.cost - b.crop.cost) || b.total - a.total);
   sort.selectedIndex = settings.sort;
   fill(leftOut, leftOutRow(rest));
-  drawPlan();
+  drawPlan(rest);
   drawList();
   drawDetail();
 }

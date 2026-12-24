@@ -1,7 +1,7 @@
 // The pictures that explain the numbers: bar chart, season strip, pipeline, plan and score bar.
 import { MOST_POINTS, PRIZES, prize } from "./festival.js";
 import { SEASON_DAYS, dayLabel, dayOfSeason } from "./planner.js";
-import { duration, gold, h, moneyClass, named, number, picture, signed } from "./ui.js";
+import { chip, duration, gold, h, moneyClass, named, number, picture, signed } from "./ui.js";
 
 const percent = (part) => `${+(part * 100).toFixed(3)}%`;
 const seasonStart = (day) => Math.floor(day / SEASON_DAYS) * SEASON_DAYS;
@@ -38,7 +38,7 @@ export function barChart(bars, selected, width, pick) {
       h("div.bars", { style: { "grid-template-columns": `repeat(${perRow}, minmax(0, 90px))` } },
         some.map((bar) => h("button.bar", {
           type: "button", "data-key": "bar-" + bar.id, "aria-pressed": String(bar.id === selected),
-          tip: `${bar.name}\n${signed(bar.value)} per tile`, onclick: () => pick(bar.id),
+          tip: `${bar.name}\n${signed(bar.value)} profit`, onclick: () => pick(bar.id),
         },
         h("span.plot", {},
           h(`i.fill${bar.value < 0 ? ".loss" : ""}`, {
@@ -75,8 +75,10 @@ export function seasonStrip({ today, until, plantings, harvests, last, seed, cro
 // --- Pipeline: seed -> crop -> machine -> product -> barrel -> aged product ---
 
 // A part is {icon, text, sub, tone, tip, page, chosen}; `page` is the wiki page it opens.
-export const withProfit = (part, amount) =>
-  ({ ...part, sub: signed(amount), tone: moneyClass(amount), tip: `${part.tip}\n${signed(amount)} profit per tile` });
+export const withProfit = (part, amount, scope) => ({
+  ...part, sub: amount < 1e6 ? signed(amount) : `+${(amount / 1e6).toFixed(2)}M`, tone: moneyClass(amount),
+  tip: `${part.tip}${part.chosen ? "\nBest with the machines you ticked" : ""}\n${signed(amount)} profit ${scope}`,
+});
 
 export function makeStep({ key, machine, hours }, owned) {
   const missing = owned !== undefined && !owned.includes(key);
@@ -88,7 +90,7 @@ export function makeStep({ key, machine, hours }, owned) {
 
 // The branches for an item's products, each a list of {step, part}. `profit` turns a product's value
 // into a small second line. A branch fades from the first machine that isn't in `owned`, if given.
-export function makeBranches(products, quality, { chosen, profit, owned } = {}) {
+export function makeBranches(products, quality, { chosen, profit, scope, owned } = {}) {
   const leg = (product, step) => {
     const value = product.sell[quality] ?? product.sell.base;
     const part = {
@@ -96,7 +98,7 @@ export function makeBranches(products, quality, { chosen, profit, owned } = {}) 
       tip: (product.amount > 1 ? `${product.amount} × ` : "") + product.name,
       chosen: `${product.name} (${product.machine})` === chosen,
     };
-    return { step: makeStep(step, owned), part: profit ? withProfit(part, profit(value)) : part };
+    return { step: makeStep(step, owned), part: profit ? withProfit(part, profit(value), scope) : part };
   };
   return products.filter((product) => !product.aged).map((product) => [
     leg(product, product.steps[0]),
@@ -112,12 +114,22 @@ const wikiSpot = (className, part, ...children) => h(part.page ? "a" : "span", {
 
 const drawPart = (part) => wikiSpot(
   `part${part.chosen ? " chosen" : ""}${part.text.length > 7 ? " tight" : ""}`, part, picture(part.icon, 34),
-  h("span", {}, part.text, part.sub ? h("small", { class: part.tone }, part.sub) : null));
+  h("span", {}, part.text, part.sub ? h("small", { class: part.tone }, part.sub) : null),
+  part.chosen ? h("b.badge", {}, "Best") : null);
 
 const arrow = () => h("i.arrow");
 
-// {start, grow, item, branches}. `grow` is up to two short texts for the first arrow.
-export function pipeline({ start, grow, item, branches }) {
+// Where the best profit comes from: goods sold - seeds bought = profit.
+function drawSum({ goods, seeds, share, total, scope }) {
+  const bracket = (sign) => (share > 1 ? h("span.sign", {}, sign) : null);
+  return h("div.sum", {}, h("b.badge", { "aria-hidden": "true" }, "Best"), bracket("("),
+    chip(goods.icon, goods.text, goods.tip), h("span.sign", {}, "−"), chip(seeds.icon, seeds.text, seeds.tip),
+    bracket(")"), share > 1 ? h("span", { tip: `This plant covers ${share} tiles`, role: "img" }, `÷ ${share} tiles`) : null,
+    h("span.total", {}, h("span.sign", {}, "= "), h("strong", { class: moneyClass(total), tip: `${signed(total)} profit ${scope}` }, signed(total))));
+}
+
+// {start, grow, item, branches, sum}. `grow` is up to two short texts for the first arrow.
+export function pipeline({ start, grow, item, branches, sum }) {
   return h("div.pipe-box", {}, h(`div.pipe${branches.length ? ".has" : ""}`, {},
     h("div.root", {},
       start ? [drawPart(start), h("span.grow", {}, h("small", {}, grow[0]), arrow(), h("small", {}, grow[1] ?? ""))] : null,
@@ -130,7 +142,7 @@ export function pipeline({ start, grow, item, branches }) {
           h("i.stub"), wikiSpot("step", step, picture(step.icon, 32), h("span", {}, step.text), h("i.line")),
           arrow(), drawPart(part));
       }));
-    })) : null));
+    })) : null), sum ? drawSum(sum) : null);
 }
 
 // --- The best plan, as blocks along the days ---

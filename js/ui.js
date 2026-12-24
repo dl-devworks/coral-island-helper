@@ -43,6 +43,10 @@ export const signed = (amount) => (round(amount) > 0 ? "+" : "") + gold(amount);
 export const moneyClass = (amount) => (amount > 0 ? "good" : "bad");
 export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
+// Whether a name has every word that was typed in a search box.
+export const matches = (name, typed) =>
+  typed.toLowerCase().split(/\s+/).every((word) => name.toLowerCase().includes(word));
+
 export function duration(hours) {
   if (hours <= 0) return "-";
   const whole = Math.floor(hours);

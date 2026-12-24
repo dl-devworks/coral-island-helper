@@ -3,7 +3,7 @@
 import { data, plantFlow } from "./app.js";
 import { makeBranches, makeStep, miniBars, pipeline } from "./drawings.js";
 import { QUALITIES, RANKS, SEASONS } from "./planner.js";
-import { capital, chip, duration, fill, gold, h, picture, round } from "./ui.js";
+import { capital, chip, duration, fill, gold, h, matches, picture, round } from "./ui.js";
 
 const GROUPS = ["Crops", "Animals", "Goods", "Machines", "Buildings"];
 const BUILDINGS = {
@@ -75,10 +75,10 @@ export function build() {
 }
 
 function drawList() {
-  const wanted = search.value.trim().toLowerCase();
+  const wanted = search.value.trim();
   // No category is lit while searching, because a search covers all of them.
   GROUPS.forEach((title, index) => groupButtons[index].setAttribute("aria-pressed", String(title === group && !wanted)));
-  const found = wanted ? [...names.keys()].filter((id) => names.get(id).toLowerCase().includes(wanted)).sort(byName) : groups[group];
+  const found = wanted ? [...names.keys()].filter((id) => matches(names.get(id), wanted)).sort(byName) : groups[group];
   fill(list, found.length ? found.map((id) => h("a.row", {
     href: "#wiki/" + id, "data-key": id, "aria-current": id === current ? "page" : undefined,
   }, pagePicture(id, 24), names.get(id))) : h("p.muted", {}, "Nothing called that."));

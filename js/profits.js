@@ -1,7 +1,7 @@
 // The simple view: one chart, then a picture of how the crop you clicked makes its money.
 import { findCrops, horizon, leftOutRow, plantFlow, stripRun, today } from "./app.js";
 import { barChart, pipeline, seasonStrip } from "./drawings.js";
-import { schedule } from "./planner.js";
+import { dayLabel, schedule } from "./planner.js";
 import { fill, h, moneyClass, picture, signed } from "./ui.js";
 import { seedPage } from "./wiki.js";
 
@@ -37,15 +37,18 @@ function drawChart() {
 }
 
 function drawDetail() {
-  if (!results.length) return fill(detail, h("h2", {}, "Nothing to plant today"));
+  if (!results.length) return fill(detail, h("h2", {}, `Nothing is ready by ${dayLabel(horizon(false))}`));
   const { crop, sale, run, perTile } = shown();
   fill(detail,
     h("header.title", {}, picture(crop.item, 36), h("h2", {}, crop.name),
-      h("strong", { class: moneyClass(perTile) }, `${signed(perTile)} per tile`),
-      sale.steps.length ? h("small.muted", {}, "with enough machines") : null,
+      h("strong", { class: moneyClass(perTile) }, `${signed(perTile)} profit`),
       h("a.more", { href: "#wiki/item:" + crop.item }, "Wiki")),
     seasonStrip(stripRun(crop, run.plantings, run.harvests, sale.value, false)),
-    pipeline(plantFlow(crop, "base", { chosen: sale.via, until: horizon(false), seedPage: seedPage(crop) })));
+    pipeline(plantFlow(crop, "base", {
+      sold: sale, goods: run.harvests.length * crop.yield, seeds: run.plantings.length, share: crop.area, seedPage: seedPage(crop),
+      scope: `per tile by ${dayLabel(horizon(false))}`,
+      profit: (value) => schedule(crop, today(), horizon(false), value).profit / crop.area,
+    })));
 }
 
 export function refresh() {

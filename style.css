@@ -143,13 +143,19 @@ input.gold { width: 116px; }
 .pipe { --n: 122px; --wire: 3px solid var(--sand); display: flex; align-items: center; }
 .root { position: relative; display: flex; align-items: center; height: 48px; }
 .part {
-  flex: none; display: flex; align-items: center; gap: 5px; width: var(--n); height: 42px; padding: 0 2px 0 5px; overflow: hidden;
+  position: relative; flex: none; display: flex; align-items: center; gap: 5px; width: var(--n); height: 42px; padding: 0 2px 0 5px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: inherit; text-decoration: none;
 }
-.part span { line-height: 1.1; white-space: nowrap; }
+.part span { min-width: 0; line-height: 1.1; white-space: nowrap; }
 .part small { display: block; font-size: 12px; line-height: 14px; }
 .part.chosen { border: 3px solid var(--coral); padding-left: 3px; }
 .part.tight { gap: 3px; font-size: 13px; }
+.badge { padding: 0 6px; border-radius: 6px; background: var(--coral); color: var(--white); font: 700 11px/14px system-ui, sans-serif; }
+.part .badge { position: absolute; top: -9px; right: 6px; }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 12px; }
+.sum .sign { color: var(--muted); }
+.sum .badge, .sum strong { font-size: 13px; line-height: 18px; }
+.sum strong { font-size: 18px; }
 a.part:hover { background: var(--sand-light); }
 .grow { flex: none; display: grid; align-content: center; width: 100px; height: 48px; text-align: center; color: var(--muted); }
 .grow small { height: 16px; font-size: 13px; line-height: 16px; white-space: nowrap; }
@@ -235,6 +241,8 @@ a.part:hover { background: var(--sand-light); }
 }
 .tile:hover { background: #f3e7cd; }
 .tile b { position: absolute; right: 1px; bottom: 1px; min-width: 24px; padding: 0 5px; border-radius: 8px; background: var(--on); font-size: 13px; line-height: 19px; text-align: center; }
+.source { position: absolute; left: 1px; top: 1px; line-height: 0; }
+.crates .source img { width: 30px; height: 30px; }
 .tile.dim { opacity: 1; }
 .tile.dim img { opacity: .4; }
 .tile.dim b { background: var(--line); }
@@ -244,6 +252,7 @@ a.part:hover { background: var(--sand-light); }
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .picker { display: grid; gap: 10px; }
 .only-phone { display: none; }
+.picker input { flex: 1 1 140px; min-width: 0; max-width: 260px; }
 .score { margin-right: 34px; }
 .prizes { position: relative; height: 44px; margin-top: 6px; }
 .prizes .pic { position: absolute; top: 3px; border-radius: 8px; }
@@ -329,6 +338,7 @@ th, td { padding: 1px 18px 1px 0; }
   .picker .choice span { display: none; }
   .choices > div { gap: 4px; }
   .picker .choice { padding: 6px 9px; font-size: 14px; }
+  .picker input { flex-basis: 100%; max-width: none; }
   /* A phone has no room beside the name, so the bar goes under it. */
   .rows .row { grid-template: "pic name total" "pic level total" / 30px minmax(0, 1fr) auto; gap: 2px 8px; min-height: 48px; }
   .rows .row img { grid-area: pic; }
