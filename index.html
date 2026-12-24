@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coral Island Crop Helper</title>
-<meta name="description" content="See which crops make the most money in Coral Island, plan your field, compare animals, and fill your Harvest Festival crates.">
+<meta name="description" content="See which crops make the most money in Coral Island, plan your field, compare animals, find the best gifts, and tick off temple offerings.">
 <meta name="theme-color" content="#1c4d94">
 <meta property="og:title" content="Coral Island Crop Helper">
-<meta property="og:description" content="Crop and animal profits, a field planner and a Harvest Festival calculator for Coral Island.">
+<meta property="og:description" content="Crop and animal profits, gifts, offerings, unlocks and a Harvest Festival calculator for Coral Island.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="js/planner.js">
@@ -21,6 +21,10 @@
 <link rel="modulepreload" href="js/ranch.js">
 <link rel="modulepreload" href="js/ranching.js">
 <link rel="modulepreload" href="js/festival_tab.js">
+<link rel="modulepreload" href="js/gifts.js">
+<link rel="modulepreload" href="js/gifts_tab.js">
+<link rel="modulepreload" href="js/offerings_tab.js">
+<link rel="modulepreload" href="js/unlocks_tab.js">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -32,13 +36,17 @@
     <a href="#advanced" data-tab="advanced">Advanced</a>
     <a href="#ranching" data-tab="ranching">Ranching</a>
     <a href="#festival" data-tab="festival">Festival</a>
+    <a href="#gifts" data-tab="gifts">Gifts</a>
+    <a href="#offerings" data-tab="offerings">Offerings</a>
+    <a href="#unlocks" data-tab="unlocks">Unlocks</a>
     <a href="#wiki" data-tab="wiki">Wiki</a>
   </nav>
 </header>
 <main><p class="loading">Loading…</p><noscript>This page needs JavaScript to do its sums.</noscript></main>
 <footer>
   Game data from <a href="https://coral.guide">coral.guide</a> by Koenig, festival scoring from the
-  <a href="https://coralisland.fandom.com/wiki/Harvest_Festival">Coral Island Fandom wiki</a>.
+  <a href="https://coralisland.fandom.com/wiki/Harvest_Festival">Coral Island Fandom wiki</a>,
+  town rank points from the <a href="https://coralisland.wiki/wiki/Town_Rank">Coral Island Wiki</a>.
   Inspired by <a href="https://coralislandprofits.info/">Coral Island Profits</a>.
   Icons belong to Stairway Games. Unofficial fan tool, not affiliated with or endorsed by Stairway Games.
   <a href="https://github.com/dl-devworks/coral-island-helper">Code on GitHub</a>, free to reuse.

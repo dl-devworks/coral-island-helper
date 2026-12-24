@@ -10,13 +10,14 @@ const STORE = "coral-island-crop-helper";
 const LIMITS = {
   season: [0, 3], day: [1, P.SEASON_DAYS], tiles: [1, 9999], gold: [0, 99999999], rank: [0, 6], kind: [0, 2],
   quality: [0, 4], carry: [0, 1], sort: [0, SORTS.length - 1], festival_year: [0, 2], festival_quality: [0, 4],
-  hearts: [0, 10], ranch_view: [0, 1],
+  hearts: [0, 10], ranch_view: [0, 1], unlock_view: [0, 1],
 };
 
 export const settings = {
   season: 0, day: 1, tiles: 20, gold: 0, rank: 0, kind: 0, machines: [], quality: 0, carry: 0, sort: 0,
   festival_year: 0, festival_quality: 2, festival_crates: [],
   hearts: 5, ranch_view: 0, ranches: ["Coop", "Barn"],
+  given: [], unlock_view: 0,
 };
 export const data = {}; // table -> rows, filled by loadData
 
@@ -26,11 +27,13 @@ let queued = false;
 
 export async function loadData() {
   const tables = ["crops", "trees", "animals", "recipes", "machines", "upgrades", "festival"];
-  await Promise.all(tables.map(async (table) => {
+  // These three are kept whole: {villagers, everyone, names, kinds}, {altars, milestones, points} and {ranks, skills}.
+  const wholes = { villagers: "gifts", offerings: "offerings", unlocks: "unlocks" };
+  await Promise.all([...tables, ...Object.keys(wholes)].map(async (table) => {
     const response = await fetch(`data/${table}.json`);
     if (!response.ok) throw new Error(`data/${table}.json: ${response.status}`);
     const content = await response.json();
-    data[table] = content[table];
+    data[wholes[table] ?? table] = table in wholes ? content : content[table];
     if (content.large_chance) data.largeChance = content.large_chance;
   }));
 }
@@ -74,6 +77,7 @@ export function loadSettings() {
   if (Array.isArray(saved.festival_crates)) {
     settings.festival_crates = saved.festival_crates.filter((crate) => typeof crate === "string");
   }
+  if (Array.isArray(saved.given)) settings.given = saved.given.filter((key) => typeof key === "string");
   if (Array.isArray(saved.ranches)) settings.ranches = Object.keys(RANCHES).filter((name) => saved.ranches.includes(name));
   if (Array.isArray(saved.machines)) {
     settings.machines = Object.keys({ ...P.MACHINES, ...P.ANIMAL_MACHINES }).filter((key) => saved.machines.includes(key));

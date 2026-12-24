@@ -2,6 +2,7 @@
 // Pages are "item:<id>", "animal:<key>", "machine:<key>" and "upgrade:<number>", at #wiki/<page>.
 import { data, plantFlow } from "./app.js";
 import { makeBranches, makeStep, miniBars, pipeline } from "./drawings.js";
+import { opinions } from "./gifts.js";
 import { QUALITIES, RANKS, SEASONS } from "./planner.js";
 import { capital, chip, duration, fill, gold, h, matches, picture, round } from "./ui.js";
 
@@ -126,8 +127,21 @@ function itemPage(id) {
       const text = gold(prices.get(id)[q]);
       return { name: capital(q), value: prices.get(id)[q], text, color: COLORS[q], tip: `${capital(q)}: ${text}` };
     }), 74)],
+    wantedBy(id),
     mixed.map((other) => [section("Mixes into seeds for"), h("p", {}, pageLink("item:" + other.item))]),
-  ].flat(3);
+  ].flat(4);
+}
+
+// Who loves it, and which offerings ask for it.
+function wantedBy(id) {
+  const { love } = opinions(id, data.gifts);
+  const altars = data.offerings.altars.flatMap((altar) => altar.offerings.filter((offering) => offering.items.some((item) => item.id === id))
+    .map((offering) => h("a.link", { href: "#offerings/" + altar.key }, `${altar.name}: ${offering.name}`)));
+  return [
+    love.length > 0 && [section("Loved by"), h("p.fans", {}, love.map((person) =>
+      h("a.pic", { href: "#gifts/" + person.key, tip: person.name }, picture("face_" + person.key, 44))))],
+    altars.length > 0 && [section("Offerings"), h("p.chips", {}, altars)],
+  ];
 }
 
 // Animal produce starts at the animal; anything else shows what it can be turned into.

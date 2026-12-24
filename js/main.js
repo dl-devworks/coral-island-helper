@@ -4,14 +4,17 @@ import { change, clamp, isFruit, loadData, loadSettings, onChange, settings } fr
 import { YEARS } from "./festival.js";
 import * as festival from "./festival_tab.js";
 import { ANIMAL_MACHINES, MACHINES, QUALITIES, RANKS, SEASONS, machineName } from "./planner.js";
+import * as gifts from "./gifts_tab.js";
+import * as offerings from "./offerings_tab.js";
 import * as profits from "./profits.js";
 import { RANCHES, RANCH_MACHINES } from "./ranch.js";
 import * as ranching from "./ranching.js";
 import { capital, h, picture, startBubble } from "./ui.js";
+import * as unlocks from "./unlocks_tab.js";
 import * as wiki from "./wiki.js";
 
 const TITLE = "Coral Island Crop Helper";
-const TABS = { profits, advanced, ranching, festival, wiki };
+const TABS = { profits, advanced, ranching, festival, gifts, offerings, unlocks, wiki };
 const main = document.querySelector("main");
 const tabLinks = Object.fromEntries([...document.querySelectorAll("nav.tabs a")].map((link) => [link.dataset.tab, link]));
 const syncs = []; // each makes one control show the current setting
@@ -93,9 +96,9 @@ function heartBox() {
 const carryField = field("advanced", "Count harvests", dropdown("carry", ["This season", "Next season too"]));
 const strip = h("form.controls", { onsubmit: (event) => event.preventDefault() },
   field("festival", "Year", dropdown("festival_year", YEARS)),
-  field("profits advanced", "Season", dropdown("season", SEASONS)),
-  field("profits advanced", "Day", dayBox(), "div"),
-  field("profits advanced ranching festival", "Town rank", dropdown("rank", RANKS)),
+  field("profits advanced gifts offerings", "Season", dropdown("season", SEASONS)),
+  field("profits advanced gifts", "Day", dayBox(), "div"),
+  field("profits advanced ranching festival unlocks", "Town rank", dropdown("rank", RANKS)),
   field("profits advanced", "Growing", dropdown("kind", ["Farm crops", "Ocean crops", "Fruit plants"])),
   field("advanced", "Tiles", numberBox("tiles")),
   field("advanced", "Gold (0 = no limit)", numberBox("gold")),
@@ -118,6 +121,7 @@ function refresh() {
   for (const sync of syncs) sync();
   for (const part of strip.querySelectorAll("[data-in]")) part.hidden = !part.dataset.in.split(" ").includes(tab);
   if (isFruit()) carryField.hidden = true;
+  strip.hidden = tab === "wiki" || (tab === "unlocks" && settings.unlock_view === 1); // nothing to choose
   TABS[tab].refresh?.();
 }
 
@@ -133,11 +137,12 @@ function go() {
   for (const [key, { panels }] of Object.entries(TABS)) {
     for (const panel of panels) panel.hidden = key !== tab;
   }
-  strip.hidden = tab === "wiki";
   let title = capital(tab);
   if (tab === "wiki") {
     title = wiki.open(rest.join("/"));
     tabLinks.wiki.href = here; // come back to the same page later
+  } else {
+    TABS[tab].open?.(rest.join("/"));
   }
   document.title = here ? `${title} - ${TITLE}` : TITLE;
   refresh();
