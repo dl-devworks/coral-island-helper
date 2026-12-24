@@ -12,7 +12,7 @@ export const MACHINES = {
   PreserveJar: "Jar", Keg: "Keg", BeeHouse: "Bee house", Barrel: "Barrel",
   Mill: "Mill", Loom: "Loom", CheesePress: "Cheese press", Dehydrator: "Dehydrator",
 };
-// Machines for animal produce only. They matter for the festival.
+// Machines for animal produce only.
 export const ANIMAL_MACHINES = { MayoniseMachine: "Mayonnaise machine", OilPress: "Oil press" };
 
 export const machineName = (key) => MACHINES[key] ?? ANIMAL_MACHINES[key] ?? key;

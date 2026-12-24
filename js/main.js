@@ -5,11 +5,13 @@ import { YEARS } from "./festival.js";
 import * as festival from "./festival_tab.js";
 import { ANIMAL_MACHINES, MACHINES, QUALITIES, RANKS, SEASONS, machineName } from "./planner.js";
 import * as profits from "./profits.js";
+import { RANCHES, RANCH_MACHINES } from "./ranch.js";
+import * as ranching from "./ranching.js";
 import { capital, h, picture, startBubble } from "./ui.js";
 import * as wiki from "./wiki.js";
 
 const TITLE = "Coral Island Crop Helper";
-const TABS = { profits, advanced, festival, wiki };
+const TABS = { profits, advanced, ranching, festival, wiki };
 const main = document.querySelector("main");
 const tabLinks = Object.fromEntries([...document.querySelectorAll("nav.tabs a")].map((link) => [link.dataset.tab, link]));
 const syncs = []; // each makes one control show the current setting
@@ -56,18 +58,35 @@ function dayBox() {
   return h("span.day-box", {}, arrow("−", "Day before", -1), numberBox("day"), arrow("+", "Day after", 1));
 }
 
-function machineBox(key) {
+// A picture with a tick. `setting` is the list of what is ticked.
+function tickBox(setting, value, { tabs, icon, name, tip = name }) {
   const box = h("input", {
     type: "checkbox", onchange: () => {
-      const others = settings.machines.filter((other) => other !== key);
-      change("machines", box.checked ? [...others, key] : others);
+      const others = settings[setting].filter((other) => other !== value);
+      change(setting, box.checked ? [...others, value] : others);
     },
   });
-  syncs.push(() => { box.checked = settings.machines.includes(key); });
-  return h("label.machine", {
-    "data-in": key in ANIMAL_MACHINES ? "festival" : undefined,
-    "data-tip": machineName(key) + (key === "Barrel" ? "\nAges what your other machines make" : ""),
-  }, box, picture("machine_" + key, 31), h("span.sr", {}, machineName(key)));
+  syncs.push(() => { box.checked = settings[setting].includes(value); });
+  return h("label.machine", { "data-in": tabs, "data-tip": tip }, box, picture(icon, 31), h("span.sr", {}, name));
+}
+
+const machineBox = (key) => tickBox("machines", key, {
+  tabs: [key in MACHINES && "profits advanced", "festival", RANCH_MACHINES.includes(key) && "ranching"].filter(Boolean).join(" "),
+  icon: "machine_" + key, name: machineName(key),
+  tip: machineName(key) + (key === "Barrel" ? "\nAges what your other machines make" : ""),
+});
+
+// Ten hearts to click. Clicking the last full one again takes it away.
+function heartBox() {
+  const hearts = Array.from({ length: 10 }, (_, index) => h("button", {
+    type: "button", "aria-label": index ? `${index + 1} hearts` : "1 heart",
+    onclick: () => change("hearts", settings.hearts === index + 1 ? index : index + 1),
+  }, "♥"));
+  syncs.push(() => hearts.forEach((heart, index) => {
+    heart.className = index < settings.hearts ? "on" : "";
+    heart.setAttribute("aria-pressed", String(index + 1 === settings.hearts));
+  }));
+  return h("span.hearts", { "data-tip": "More hearts, more large produce" }, hearts);
 }
 
 // Fruit plants always count two seasons, so they don't need this one.
@@ -76,15 +95,17 @@ const strip = h("form.controls", { onsubmit: (event) => event.preventDefault() }
   field("festival", "Year", dropdown("festival_year", YEARS)),
   field("profits advanced", "Season", dropdown("season", SEASONS)),
   field("profits advanced", "Day", dayBox(), "div"),
-  field("profits advanced festival", "Town rank", dropdown("rank", RANKS)),
+  field("profits advanced ranching festival", "Town rank", dropdown("rank", RANKS)),
   field("profits advanced", "Growing", dropdown("kind", ["Farm crops", "Ocean crops", "Fruit plants"])),
   field("advanced", "Tiles", numberBox("tiles")),
   field("advanced", "Gold (0 = no limit)", numberBox("gold")),
   field("advanced", "If all crops are", dropdown("quality", QUALITIES.map(capital))),
   carryField,
-  field("profits advanced festival", "Machines I have",
-    h("span.machines", {}, Object.keys({ ...MACHINES, ...ANIMAL_MACHINES }).map(machineBox)), "div"),
-  h("div.field.actions", { "data-in": "festival" }, festival.buttons));
+  field("ranching", "Hearts", heartBox(), "div"),
+  field("ranching", "Animals from", h("span.machines", {}, Object.entries(RANCHES).map(([name, icon]) =>
+    tickBox("ranches", name, { icon, name }))), "div"),
+  field("profits advanced ranching festival", "Machines I have",
+    h("span.machines", {}, Object.keys({ ...MACHINES, ...ANIMAL_MACHINES }).map(machineBox)), "div"));
 
 // --- Moving around ---
 

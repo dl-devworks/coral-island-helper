@@ -1,6 +1,6 @@
 # Coral Island Crop Helper
 
-See which crops make the most money in Coral Island, plan a field, fill the Harvest Festival crates, and look things up.
+See which crops make the most money in Coral Island, plan a field, compare animals, fill the Harvest Festival crates, and look things up.
 
 It is plain HTML, CSS and JavaScript with nothing to install or build. To try it on your own computer, run
 `python -m http.server` in this folder and open http://localhost:8000.

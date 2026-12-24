@@ -1,6 +1,7 @@
 // The pictures that explain the numbers: bar chart, season strip, pipeline, plan and score bar.
 import { MOST_POINTS, PRIZES, prize } from "./festival.js";
 import { SEASON_DAYS, dayLabel, dayOfSeason } from "./planner.js";
+import { YEAR } from "./ranch.js";
 import { chip, duration, gold, h, moneyClass, named, number, picture, signed } from "./ui.js";
 
 const percent = (part) => `${+(part * 100).toFixed(3)}%`;
@@ -16,7 +17,7 @@ function tickStep(rough) {
   return base * ([1, 2, 5].find((nice) => base * nice >= rough) ?? 10);
 }
 
-// Bars are {id, name, value, icon}. When the pictures would get too small they carry on in another row.
+// Bars are {id, name, value, icon, tip}. When the pictures would get too small they carry on in another row.
 // Every row has the same scale, so bars can be compared, but a row is only as tall as its tallest bar.
 export function barChart(bars, selected, width, pick) {
   const axis = width >= 500 ? AXIS : 0;
@@ -27,24 +28,29 @@ export function barChart(bars, selected, width, pick) {
   const step = tickStep((high - least) / (rows === 1 ? 6 : 3));
   const low = Math.floor(least / step) * step;
 
+  // Big numbers don't fit over thin bars, so they become 37k. The tip has the exact one.
+  const thin = Math.max(high, -low) >= 10000 && (width - axis) / perRow < 54;
+  const short = (value) => (thin && Math.abs(value) >= 1000 ? `${+(value / 1000).toFixed(1)}k` : number(value));
+
   const drawRow = (some) => {
     const top = Math.max(1, (high - low) * 0.05, ...some.map((bar) => bar.value));
-    const up = (value) => percent((value - low) / (top - low));
+    const base = some.some((bar) => bar.value < 0) ? low : 0;
+    const up = (value) => percent((value - base) / (top - base));
     const ticks = [];
-    for (let tick = low; tick <= top; tick += step) ticks.push(tick);
-    return h("div.chart-row", { style: { "--share": String((top - low) / (high - low)) } },
+    for (let tick = base; tick <= top; tick += step) ticks.push(tick);
+    return h("div.chart-row", { style: { "--share": String((top - base) / (high - low)) } },
       h("div.ticks", { "aria-hidden": "true" }, ticks.map((tick) =>
         h(`i${tick === 0 ? ".zero" : ""}`, { style: { bottom: up(tick) } }, axis ? h("span", {}, number(tick)) : null))),
       h("div.bars", { style: { "grid-template-columns": `repeat(${perRow}, minmax(0, 90px))` } },
         some.map((bar) => h("button.bar", {
           type: "button", "data-key": "bar-" + bar.id, "aria-pressed": String(bar.id === selected),
-          tip: `${bar.name}\n${signed(bar.value)} profit`, onclick: () => pick(bar.id),
+          tip: bar.tip ?? `${bar.name}\n${signed(bar.value)} profit`, onclick: () => pick(bar.id),
         },
         h("span.plot", {},
           h(`i.fill${bar.value < 0 ? ".loss" : ""}`, {
-            style: { bottom: up(Math.min(bar.value, 0)), height: percent(Math.abs(bar.value) / (top - low)) },
+            style: { bottom: up(Math.min(bar.value, 0)), height: percent(Math.abs(bar.value) / (top - base)) },
           }),
-          h("b", { style: { bottom: up(Math.max(bar.value, 0)) } }, number(bar.value))),
+          h("b", { style: { bottom: up(Math.max(bar.value, 0)) } }, short(bar.value))),
         picture(bar.icon, 46)))));
   };
   return h(`div.chart${rows > 1 ? ".rows" : ""}${axis ? "" : ".bare"}`, {},
@@ -174,11 +180,35 @@ export function timeline(steps, today, until, pick) {
   const labels = h("div.days", { "aria-hidden": "true" });
   for (let day = first; day <= until; day++) {
     const place = dayOfSeason(day);
-    if (place !== 1 && place % 7) continue;
+    if ((place !== 1 && place % 7) || (place === SEASON_DAYS && day !== until)) continue; // no room beside the next season
     labels.append(h(`span${place === 1 ? ".start" : ""}${day === until ? ".end" : ""}`,
       { style: { left: percent(x(day)) } }, place === 1 ? dayLabel(day) : String(place)));
   }
   return h(`div.timeline${span > SEASON_DAYS ? ".long" : ""}`, {}, track, labels);
+}
+
+// --- An animal's first year: growing up, paying back its price, then profit ---
+
+export function lifeBar({ animal, cost, year, paidBack }) {
+  const x = (day) => percent(Math.min(day / YEAR, 1));
+  const grown = animal.days_to_grow;
+  const part = (kind, from, until, text, tip) => h(`span.life.${kind}`, {
+    style: { left: x(from), width: `calc(${x(until - from)} - 2px)` }, tip, role: "img",
+  }, kind === "young" ? picture("animal_" + animal.key, 28) : h("b", {}, text));
+  // Labels under the bar: the price, then the days that have room beside it even on a phone.
+  const price = "−" + gold(cost);
+  const room = 4 + price.length * 2.6;
+  const labels = [h("span", { style: { left: 0 } }, price)];
+  if (grown >= room && paidBack - grown >= 12) labels.push(h("span", { style: { left: x(grown) } }, `${grown}d`));
+  if (paidBack >= room && paidBack <= YEAR - 26) labels.push(h("span", { style: { left: x(paidBack) } }, `${paidBack}d`));
+  labels.push(h("span.end", {}, paidBack > YEAR - 26 && paidBack <= YEAR ? `${paidBack}d` : "1 year"));
+  return h("div.timeline", {},
+    h("div.track", {},
+      part("young", 0, grown, "", `Grows up in ${grown} days`),
+      part("owed", grown, Math.min(paidBack, YEAR), "", `Costs ${gold(cost)}\nPaid back on day ${paidBack}\n${signed(year)} after a year`),
+      year < 0 ? h("b.short", { "aria-hidden": "true" }, signed(year)) : null,
+      paidBack < YEAR ? part("earns", paidBack, YEAR, signed(year), `${signed(year)} profit in the first year`) : null),
+    h("div.days.year", { "aria-hidden": "true" }, labels));
 }
 
 // --- Small bars for a wiki page ---

@@ -36,17 +36,19 @@ export const canMake = (item, rank, machines) =>
 export const better = (a, b) =>
   points(b) - points(a) || a.item.sell.base - b.item.sell.base || (a.item.name < b.item.name ? -1 : 1);
 
-// The highest scoring display at one quality. Usually one item per category, but a category
-// is skipped when a second helping of something better is worth more than its 6 points.
-export function bestDisplay(items, quality, rank, machines) {
-  const ranked = CATEGORIES.map((category) => items
+// The highest scoring display at one quality, around the entries already `kept`. Usually one item per category,
+// but a category is skipped when a second helping of something better is worth more than its 6 points.
+export function bestDisplay(items, quality, rank, machines, kept = []) {
+  const tops = CATEGORIES.map((category) => items
     .filter((item) => item.category === category && canMake(item, rank, machines))
     .map((item) => ({ item, quality })).sort(better)[0]).filter(Boolean).sort(better);
-  let best = [];
-  for (let count = 1; count <= ranked.length; count++) {
-    const display = ranked.slice(0, count);
-    while (display.length < CRATES) display.push(ranked[0]);
-    if (!best.length || score(display) >= score(best)) best = display;
+  const display = [...kept];
+  while (tops.length && display.length < CRATES) {
+    const used = categories(display);
+    const isNew = (entry) => !used.includes(entry.item.category);
+    const gain = (entry) => points(entry) + (isNew(entry) ? CATEGORY_POINTS : 0);
+    display.push(tops.reduce((best, entry) =>
+      (gain(entry) - gain(best) || isNew(entry) - isNew(best)) > 0 ? entry : best));
   }
-  return best;
+  return display;
 }
