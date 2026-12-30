@@ -6,8 +6,7 @@ export function seedMixes(crops, { ship, made }) {
     const harvests = crop.regrow > 0 ? crop.max_harvests || ship : 1;
     const plants = Math.ceil(ship / (harvests * crop.yield));
     const mixes = Math.ceil(plants / made);
-    // Two mixes list 0 kelp in the game's files but 1 everywhere else, so count 1 to be safe.
-    const parts = mix.map((part) => ({ ...part, needed: mixes * Math.max(part.amount, 1), unsure: part.amount === 0 }));
+    const parts = mix.map((part) => ({ ...part, needed: mixes * part.amount }));
     return { crop, mixes, plants, seeds: mixes * made, harvests, parts };
   }).sort((a, b) => a.crop.cost - b.crop.cost);
 }

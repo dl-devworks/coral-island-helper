@@ -80,7 +80,7 @@ function seedCards() {
         h("div.recipe", {},
           part(land, seasons.map((season) => h("i." + season.toLowerCase(), {}, season)), "Grows in " + seasons.join(" and ").toLowerCase()),
           part(sea, ...places[sea.id]),
-          part(weed, ...places[weed.id], weed.unsure ? "\nMaybe not used up: the game's files say 0" : ""),
+          part(weed, ...places[weed.id]),
           h("span.arrow", { "aria-hidden": "true" }),
           part({ id: crop.id, name: crop.name + " seeds", needed: seeds }, "Seeds",
             `${mixes} mixes make 2 each\n${plants} plants × ${harvests} harvest${harvests > 1 ? "s" : ""} = ${plants * harvests}`)));
