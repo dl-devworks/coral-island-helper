@@ -1,5 +1,5 @@
-// Crop maths. It matches scripts/planner.gd in the Godot app, except that machine time isn't counted here:
-// whatever you harvest sells the same day.
+// Crop maths. It matches scripts/planner.gd in the Godot app, except that machine time only counts for profit per day:
+// everywhere else, whatever you harvest sells the same day.
 // Days are counted from 0 = Spring 1 and run on past the end of the year.
 
 export const SEASON_DAYS = 28;
@@ -23,19 +23,21 @@ export const seasonOf = (day) => mod(Math.floor(day / SEASON_DAYS), 4);
 export const dayOfSeason = (day) => mod(day, SEASON_DAYS) + 1;
 export const dayLabel = (day) => `${SEASONS[seasonOf(day)]} ${dayOfSeason(day)}`;
 
-// The best price for one harvested crop, using only the machines owned: {value, via, name, icon}.
+// The ways to sell one harvested crop, using only the machines owned: [{value, via, name, icon, hours}].
 // Machines keep a crop's quality: the raw game tables have a recipe per quality.
-export function sale(crop, owned, quality = "base") {
-  let best = { value: crop.sell[quality] ?? crop.sell.base, via: "Raw", name: crop.name, icon: crop.item };
-  for (const product of crop.products) {
-    if (!product.steps.every((step) => owned.includes(step.key))) continue;
-    const value = product.sell[quality] ?? product.sell.base;
-    if (value > best.value) {
-      best = { value, via: `${product.name} (${product.machine})`, name: product.name, icon: product.id };
-    }
-  }
-  return best;
+export function ways(crop, owned, quality = "base") {
+  return [
+    { value: crop.sell[quality] ?? crop.sell.base, via: "Raw", name: crop.name, icon: crop.item, hours: 0 },
+    ...crop.products.filter((product) => product.steps.every((step) => owned.includes(step.key))).map((product) => ({
+      value: product.sell[quality] ?? product.sell.base, via: `${product.name} (${product.machine})`,
+      name: product.name, icon: product.id, hours: product.hours,
+    })),
+  ];
 }
+
+// The way with the highest price.
+export const sale = (crop, owned, quality) =>
+  ways(crop, owned, quality).reduce((best, way) => (way.value > best.value ? way : best));
 
 // Whether any shop stocks the seeds in this season.
 export const seedsSold = (crop, season) => crop.sources.some((source) => source.seasons?.includes(season));
@@ -77,6 +79,17 @@ export function schedule(crop, start, horizon, value, replant = true) {
     day = days[days.length - 1];
   }
   return { plantings, harvests, profit: harvests.length * earned - plantings.length * crop.cost };
+}
+
+// What growing a crop earns when it is sold one `way`: {run, value, growing, making}, as one of VIEWS.
+// Per day shares a tile's profit over the days until the last harvest is in and has been through the machines.
+export const VIEWS = ["Base", "Per tile", "Per day"];
+export function earn(crop, start, horizon, way, view) {
+  const run = schedule(crop, start, horizon, way.value, view !== 0);
+  const growing = run.harvests.at(-1) - start;
+  const making = Math.ceil(way.hours / 24);
+  const value = [run.profit, run.profit / crop.area, run.profit / crop.area / (growing + making)][view];
+  return { run, value, growing, making };
 }
 
 // Last day this season on which a single planting still makes money, or -1.

@@ -10,13 +10,13 @@ const STORE = "coral-island-crop-helper";
 const LIMITS = {
   season: [0, 3], day: [1, P.SEASON_DAYS], tiles: [1, 9999], gold: [0, 99999999], rank: [0, 6], kind: [0, 2],
   quality: [0, 4], carry: [0, 1], sort: [0, SORTS.length - 1], festival_year: [0, 2], festival_quality: [0, 4],
-  hearts: [0, 10], ranch_view: [0, 1], unlock_view: [0, 2],
+  hearts: [0, 10], profit_view: [0, P.VIEWS.length - 1], ranch_view: [0, 1], unlock_view: [0, 2],
 };
 
 export const settings = {
   season: 0, day: 1, tiles: 20, gold: 0, rank: 0, kind: 0, machines: [], quality: 0, carry: 0, sort: 0,
   festival_year: 0, festival_quality: 2, festival_crates: [],
-  hearts: 5, ranch_view: 0, ranches: ["Coop", "Barn"],
+  profit_view: 1, hearts: 5, ranch_view: 0, ranches: ["Coop", "Barn"],
   given: [], unlock_view: 0, seeds_open: [],
 };
 export const data = {}; // table -> rows, filled by loadData
@@ -138,10 +138,10 @@ export const stripRun = (crop, plantings, harvests, value, advanced) => ({
 });
 
 // What a pipeline needs to draw one plant, from seed to the finest product.
-// Given `profit`, which turns a price into a profit, every way of selling shows its own. Then `sold` is the best
-// way, `goods` and `seeds` how many are sold and bought, `share` how many tiles to split it over, and `scope` says
-// in the tips what the profit is for.
-export function plantFlow(plant, withQuality, { sold, profit, goods, seeds, share = 1, scope, seedTip, seedPage = "" } = {}) {
+// Given `profit`, which turns a price and its machine hours into a profit, every way of selling shows its own. Then
+// `sold` is the best way, `goods` and `seeds` how many are sold and bought, `share` how many tiles to split it over,
+// `days` how many days, as {growing, making}, and `scope` says in the tips what the profit is for.
+export function plantFlow(plant, withQuality, { sold, profit, goods, seeds, share = 1, days, scope, seedTip, seedPage = "" } = {}) {
   const chosen = sold?.via;
   const price = plant.sell[withQuality] ?? plant.sell.base;
   const item = {
@@ -153,13 +153,13 @@ export function plantFlow(plant, withQuality, { sold, profit, goods, seeds, shar
   const grow = [`${plant.first_yield ?? plant.grow} days`];
   if (plant.regrow > 0) grow.push(`+${plant.regrow}d${plant.max_harvests > 0 ? `, ${plant.max_harvests} times` : " each"}`);
   const sum = profit && {
-    share, total: profit(sold.value), scope,
+    share, days, total: profit(sold.value, sold.hours), scope,
     goods: { icon: sold.icon, text: `${gold(sold.value)} × ${number(goods)}`, tip: `${sold.name}\n${number(goods)} sold for ${gold(sold.value)} each` },
     seeds: { icon: plant.id, text: `${gold(plant.cost)} × ${number(seeds)}`, tip: seedTip ?? `Seeds\n${number(seeds)} bought for ${gold(plant.cost)} each` },
   };
   return {
-    sum, start, grow, item: profit ? withProfit(item, profit(price), scope) : item,
-    branches: makeBranches(plant.products, withQuality, { chosen, profit, scope, owned: profit ? settings.machines : undefined }),
+    sum, start, grow, item: profit ? withProfit(item, profit(price, 0), scope, Boolean(days)) : item,
+    branches: makeBranches(plant.products, withQuality, { chosen, profit, scope, fine: Boolean(days), owned: profit ? settings.machines : undefined }),
   };
 }
 

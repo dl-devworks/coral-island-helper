@@ -37,9 +37,11 @@ export const chip = (id, text, tip, size = 28) => h("span.chip", { tip, role: "i
 
 // Like Godot's roundi: halves go away from zero.
 export const round = (amount) => Math.sign(amount) * Math.round(Math.abs(amount)) || 0;
-export const number = (amount) => round(amount).toLocaleString("en-US");
-export const gold = (amount) => number(amount) + "g";
-export const signed = (amount) => (round(amount) > 0 ? "+" : "") + gold(amount);
+// With `fine`, amounts under 100 get one decimal, for when they are too small to tell apart.
+export const number = (amount, fine = false) =>
+  (fine && Math.abs(amount) < 99.95 ? round(amount * 10) / 10 : round(amount)).toLocaleString("en-US");
+export const gold = (amount, fine) => number(amount, fine) + "g";
+export const signed = (amount, fine) => (amount > 0 && number(amount, fine) !== "0" ? "+" : "") + gold(amount, fine);
 export const moneyClass = (amount) => (amount > 0 ? "good" : "bad");
 export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 

@@ -17,9 +17,9 @@ function tickStep(rough) {
   return base * ([1, 2, 5].find((nice) => base * nice >= rough) ?? 10);
 }
 
-// Bars are {id, name, value, icon, tip}. When the pictures would get too small they carry on in another row.
+// Bars are {id, name, value, icon, tip}; `fine` shows decimals on small ones. When the pictures would get too small they carry on in another row.
 // Every row has the same scale, so bars can be compared, but a row is only as tall as its tallest bar.
-export function barChart(bars, selected, width, pick) {
+export function barChart(bars, selected, width, pick, fine = false) {
   const axis = width >= 500 ? AXIS : 0;
   const rows = Math.min(Math.max(Math.ceil((bars.length * MIN_SLOT) / Math.max(width - axis, 1)), 1), bars.length || 1);
   const perRow = Math.ceil(bars.length / rows);
@@ -30,7 +30,7 @@ export function barChart(bars, selected, width, pick) {
 
   // Big numbers don't fit over thin bars, so they become 37k. The tip has the exact one.
   const thin = Math.max(high, -low) >= 10000 && (width - axis) / perRow < 54;
-  const short = (value) => (thin && Math.abs(value) >= 1000 ? `${+(value / 1000).toFixed(1)}k` : number(value));
+  const short = (value) => (thin && Math.abs(value) >= 1000 ? `${+(value / 1000).toFixed(1)}k` : number(value, fine));
 
   const drawRow = (some) => {
     const top = Math.max(1, (high - low) * 0.05, ...some.map((bar) => bar.value));
@@ -81,9 +81,9 @@ export function seasonStrip({ today, until, plantings, harvests, last, seed, cro
 // --- Pipeline: seed -> crop -> machine -> product -> barrel -> aged product ---
 
 // A part is {icon, text, sub, tone, tip, page, chosen}; `page` is the wiki page it opens.
-export const withProfit = (part, amount, scope) => ({
-  ...part, sub: amount < 1e6 ? signed(amount) : `+${(amount / 1e6).toFixed(2)}M`, tone: moneyClass(amount),
-  tip: `${part.tip}${part.chosen ? "\nBest with the machines you ticked" : ""}\n${signed(amount)} profit ${scope}`,
+export const withProfit = (part, amount, scope, fine = false) => ({
+  ...part, sub: amount < 1e6 ? signed(amount, fine) : `+${(amount / 1e6).toFixed(2)}M`, tone: moneyClass(amount),
+  tip: `${part.tip}${part.chosen ? "\nBest with the machines you ticked" : ""}\n${signed(amount, fine)} profit ${scope}`,
 });
 
 export function makeStep({ key, machine, hours }, owned) {
@@ -95,8 +95,8 @@ export function makeStep({ key, machine, hours }, owned) {
 }
 
 // The branches for an item's products, each a list of {step, part}. `profit` turns a product's value
-// into a small second line. A branch fades from the first machine that isn't in `owned`, if given.
-export function makeBranches(products, quality, { chosen, profit, scope, owned } = {}) {
+// and machine hours into a small second line. A branch fades from the first machine that isn't in `owned`, if given.
+export function makeBranches(products, quality, { chosen, profit, scope, fine, owned } = {}) {
   const leg = (product, step) => {
     const value = product.sell[quality] ?? product.sell.base;
     const part = {
@@ -104,7 +104,7 @@ export function makeBranches(products, quality, { chosen, profit, scope, owned }
       tip: (product.amount > 1 ? `${product.amount} × ` : "") + product.name,
       chosen: `${product.name} (${product.machine})` === chosen,
     };
-    return { step: makeStep(step, owned), part: profit ? withProfit(part, profit(value), scope) : part };
+    return { step: makeStep(step, owned), part: profit ? withProfit(part, profit(value, product.hours), scope, fine) : part };
   };
   return products.filter((product) => !product.aged).map((product) => [
     leg(product, product.steps[0]),
@@ -125,13 +125,18 @@ const drawPart = (part) => wikiSpot(
 
 const arrow = () => h("i.arrow");
 
-// Where the best profit comes from: goods sold - seeds bought = profit.
-function drawSum({ goods, seeds, share, total, scope }) {
-  const bracket = (sign) => (share > 1 ? h("span.sign", {}, sign) : null);
+// Where the best profit comes from: goods sold - seeds bought = profit, perhaps split over tiles and days.
+function drawSum({ goods, seeds, share, days, total, scope }) {
+  const bracket = (sign) => (share > 1 || days ? h("span.sign", {}, sign) : null);
+  const some = (count) => `${count} day${count === 1 ? "" : "s"}`;
+  const amount = signed(total, Boolean(days));
   return h("div.sum", {}, h("b.badge", { "aria-hidden": "true" }, "Best"), bracket("("),
     chip(goods.icon, goods.text, goods.tip), h("span.sign", {}, "−"), chip(seeds.icon, seeds.text, seeds.tip),
     bracket(")"), share > 1 ? h("span", { tip: `This plant covers ${share} tiles`, role: "img" }, `÷ ${share} tiles`) : null,
-    h("span.total", {}, h("span.sign", {}, "= "), h("strong", { class: moneyClass(total), tip: `${signed(total)} profit ${scope}` }, signed(total))));
+    days ? h("span", { tip: `${some(days.growing)} growing${days.making ? `\n${some(days.making)} in the machines` : ""}`, role: "img" },
+      `÷ ${some(days.growing + days.making)}`) : null,
+    h("span.total", {}, h("span.sign", {}, "= "), h("strong", { class: moneyClass(total), tip: `${amount} profit ${scope}` }, amount),
+      days ? " a day" : null));
 }
 
 // {start, grow, item, branches, sum}. `grow` is up to two short texts for the first arrow.

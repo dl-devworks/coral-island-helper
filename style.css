@@ -96,7 +96,7 @@ input.gold { width: 116px; }
 .choice[aria-pressed=true] { background: var(--on, var(--sand)); border-color: var(--on, var(--sand)); }
 .choice:has(img) { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; }
 .choices, .choices > div { display: flex; flex-wrap: wrap; gap: 5px; }
-.choices { justify-content: space-between; gap: 8px 20px; }
+.choices { justify-content: space-between; align-items: center; gap: 8px 20px; }
 .base { --on: var(--base); } .bronze { --on: var(--bronze); } .silver { --on: var(--silver); }
 .choice.gold, .tile.gold { --on: var(--gold); } .osmium { --on: var(--osmium); }
 
