@@ -216,7 +216,6 @@ const upgradePage = (upgrade) => [
     ["Sold at", upgrade.shop],
     ["Price", gold(upgrade.price)],
     upgrade.days > 0 && ["Takes", `${upgrade.days} days`],
-    "price_override" in upgrade && ["Or maybe", gold(upgrade.price_override)],
   ]),
   upgrade.materials.length > 0 && materials(upgrade.materials),
   upgrade.affects && h("p.muted", {}, "Raises the chance of better quality."),
