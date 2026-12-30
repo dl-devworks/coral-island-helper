@@ -121,7 +121,7 @@ function refresh() {
   for (const sync of syncs) sync();
   for (const part of strip.querySelectorAll("[data-in]")) part.hidden = !part.dataset.in.split(" ").includes(tab);
   if (isFruit()) carryField.hidden = true;
-  strip.hidden = tab === "wiki" || (tab === "unlocks" && settings.unlock_view === 1); // nothing to choose
+  strip.hidden = tab === "wiki" || (tab === "unlocks" && settings.unlock_view > 0); // nothing to choose
   TABS[tab].refresh?.();
 }
 

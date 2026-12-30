@@ -128,7 +128,7 @@ function itemPage(id) {
       return { name: capital(q), value: prices.get(id)[q], text, color: COLORS[q], tip: `${capital(q)}: ${text}` };
     }), 74)],
     wantedBy(id),
-    mixed.map((other) => [section("Mixes into seeds for"), h("p", {}, pageLink("item:" + other.item))]),
+    mixed.map((other) => [section("Mixes into seeds for"), h("p", {}, pageLink("item:" + other.item)), h("p", {}, h("a.link", { href: "#unlocks/seeds" }, "How many you need"))]),
   ].flat(4);
 }
 

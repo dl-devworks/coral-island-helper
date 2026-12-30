@@ -10,14 +10,14 @@ const STORE = "coral-island-crop-helper";
 const LIMITS = {
   season: [0, 3], day: [1, P.SEASON_DAYS], tiles: [1, 9999], gold: [0, 99999999], rank: [0, 6], kind: [0, 2],
   quality: [0, 4], carry: [0, 1], sort: [0, SORTS.length - 1], festival_year: [0, 2], festival_quality: [0, 4],
-  hearts: [0, 10], ranch_view: [0, 1], unlock_view: [0, 1],
+  hearts: [0, 10], ranch_view: [0, 1], unlock_view: [0, 2],
 };
 
 export const settings = {
   season: 0, day: 1, tiles: 20, gold: 0, rank: 0, kind: 0, machines: [], quality: 0, carry: 0, sort: 0,
   festival_year: 0, festival_quality: 2, festival_crates: [],
   hearts: 5, ranch_view: 0, ranches: ["Coop", "Barn"],
-  given: [], unlock_view: 0,
+  given: [], unlock_view: 0, seeds_open: [],
 };
 export const data = {}; // table -> rows, filled by loadData
 
@@ -27,7 +27,7 @@ let queued = false;
 
 export async function loadData() {
   const tables = ["crops", "trees", "animals", "recipes", "machines", "upgrades", "festival"];
-  // These three are kept whole: {villagers, everyone, names, kinds}, {altars, milestones, points} and {ranks, skills}.
+  // These three are kept whole: {villagers, everyone, names, kinds}, {altars, milestones, points} and {ranks, skills, seeds}.
   const wholes = { villagers: "gifts", offerings: "offerings", unlocks: "unlocks" };
   await Promise.all([...tables, ...Object.keys(wholes)].map(async (table) => {
     const response = await fetch(`data/${table}.json`);
@@ -77,6 +77,7 @@ export function loadSettings() {
   if (Array.isArray(saved.festival_crates)) {
     settings.festival_crates = saved.festival_crates.filter((crate) => typeof crate === "string");
   }
+  if (Array.isArray(saved.seeds_open)) settings.seeds_open = saved.seeds_open.filter((id) => typeof id === "string");
   if (Array.isArray(saved.given)) settings.given = saved.given.filter((key) => typeof key === "string");
   if (Array.isArray(saved.ranches)) settings.ranches = Object.keys(RANCHES).filter((name) => saved.ranches.includes(name));
   if (Array.isArray(saved.machines)) {

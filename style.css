@@ -377,6 +377,23 @@ img[src*=place_] { padding: 4px; border-radius: 50%; background: #2f6fb0; }
 .skill header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .levels { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .level-mark { min-width: 24px; padding: 0 5px; border-radius: 12px; background: var(--sand-light); font-size: 14px; line-height: 24px; text-align: center; }
+.kelp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.recipe { --wire: 3px solid var(--sand); display: flex; align-items: flex-start; gap: 6px; }
+.recipe .tile { --on: var(--line); color: var(--text); text-decoration: none; }
+.recipe .arrow { margin-top: 28px; }
+.part-of { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.part-of small { font-size: 13px; line-height: 16px; color: var(--muted); text-align: center; }
+.part-of i { display: block; margin-bottom: 2px; padding: 0 6px; border-radius: 8px; font-style: normal; color: var(--text); }
+.part-of .spring { background: #a9cf98; } .part-of .summer { background: #f0d06c; }
+.part-of .fall { background: #e5985c; } .part-of .winter { background: #a9cbe6; }
+@media (max-width: 350px) {
+  .offering .recipe { gap: 4px; }
+  .offering .part-of, .offering .recipe .tile { width: 52px; }
+  .offering .recipe .tile { height: 52px; padding: 2px; }
+  .offering .recipe .tile img { width: 40px; height: 40px; }
+  .offering .part-of i { padding: 0 2px; }
+  .offering .recipe .arrow { width: 16px; margin-top: 22px; }
+}
 
 /* Wiki */
 .wiki { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; align-items: start; }
