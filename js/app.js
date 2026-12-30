@@ -151,7 +151,7 @@ export function plantFlow(plant, withQuality, { sold, profit, goods, seeds, shar
   const start = { icon: plant.id, text: gold(plant.cost), tip: "Seeds for " + plant.name, page: seedPage };
   if (plant.area > 1) Object.assign(start, { sub: `${plant.area} tiles`, tone: "muted" });
   const grow = [`${plant.first_yield ?? plant.grow} days`];
-  if (plant.regrow > 0) grow.push(`+${plant.regrow}d${plant.max_harvests > 0 ? `, ${plant.max_harvests - 1} times` : " each"}`);
+  if (plant.regrow > 0) grow.push(`+${plant.regrow}d${plant.max_harvests > 0 ? `, ${plant.max_harvests} times` : " each"}`);
   const sum = profit && {
     share, total: profit(sold.value), scope,
     goods: { icon: sold.icon, text: `${gold(sold.value)} × ${number(goods)}`, tip: `${sold.name}\n${number(goods)} sold for ${gold(sold.value)} each` },
